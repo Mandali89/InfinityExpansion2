@@ -78,6 +78,9 @@ class MobSimulationChamber(
 
         // xp button
         menu.replaceExistingItem(XP_SLOT, GuiItems.experience(0))
+        menu.addMenuOpeningHandler {
+            menu.replaceExistingItem(XP_SLOT, GuiItems.experience(l.getInt(XP_KEY)))
+        }
         menu.addMenuClickHandler(XP_SLOT) { p, _, _, _ ->
             val xp = l.getInt(XP_KEY)
             if (xp > 0) {
@@ -111,18 +114,18 @@ class MobSimulationChamber(
             .coerceAtMost(Int.MAX_VALUE.toLong())
             .toInt()
 
-        if (getCharge(menu.location) < energy) {
-            menu.setStatus { GuiItems.noPower(energy, getCharge(menu.location), capacity) }
+        val charge = getCharge(menu.location)
+        if (charge < energy) {
+            menu.setStatus { GuiItems.noPower(energy, charge, capacity) }
             menu.setEnergyConsumption(0)
             return false
         }
 
-        val currentXp = l.getInt(XP_KEY)
         menu.setStatus { GuiItems.PRODUCING }
         menu.setEnergyConsumption(energy)
-        menu.replaceExistingItem(XP_SLOT, GuiItems.experience(currentXp))
 
         if (tickCount % (InfinityExpansion2.configService.mobSimInterval.value * getCustomTickRate()) == 0) {
+            val currentXp = l.getInt(XP_KEY)
             val xp = floor(props.experience * InfinityExpansion2.configService.mobSimExpMultiplier.value).toInt()
 
             if (InfinityExpansion2.configService.mobSimLegacyOutput.value) {
@@ -181,7 +184,9 @@ class MobSimulationChamber(
 
             val newXp = (currentXp.toLong() + xp).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             l.setInt(XP_KEY, newXp)
-            menu.replaceExistingItem(XP_SLOT, GuiItems.experience(newXp))
+            if (menu.hasViewer()) {
+                menu.replaceExistingItem(XP_SLOT, GuiItems.experience(newXp))
+            }
         }
 
         removeCharge(l, energy)
